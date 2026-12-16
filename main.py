@@ -17,16 +17,13 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    db.init_db()
     yield
 
 
 app = FastAPI(title="Maintenance Work-Order & Critical Spares Desk", lifespan=lifespan)
 
 
-# --------------------------------------------------------------------------
-# Auth: signed HttpOnly session cookie carrying the PIN
-# --------------------------------------------------------------------------
+# --- Auth: signed HttpOnly session cookie carrying the PIN ---
 
 def get_user(request: Request) -> dict:
     token = request.cookies.get("session")
@@ -48,7 +45,6 @@ def require(*roles):
         return user
     return dep
 
-
 def _err(exc: Exception) -> HTTPException:
     if isinstance(exc, LookupError):
         return HTTPException(status_code=404, detail=str(exc))
@@ -57,9 +53,7 @@ def _err(exc: Exception) -> HTTPException:
     raise exc
 
 
-# --------------------------------------------------------------------------
-# Request models
-# --------------------------------------------------------------------------
+# --- Request models ---
 
 class LoginIn(BaseModel):
     pin: str
@@ -86,9 +80,7 @@ class ReceiveIn(BaseModel):
     qty: int = Field(default=None)
 
 
-# --------------------------------------------------------------------------
-# Routes
-# --------------------------------------------------------------------------
+# --- Routes ---
 
 @app.get("/", include_in_schema=False)
 def index():
@@ -113,6 +105,11 @@ def logout():
     resp.delete_cookie("session")
     return resp
 
+
+@app.get("/api/spares")
+async def api_spares() -> JSONResponse:
+    spares = db.list_spares()
+    return JSONResponse(spares)
 
 @app.get("/api/dashboard")
 def dashboard(user: dict = Depends(get_user)):

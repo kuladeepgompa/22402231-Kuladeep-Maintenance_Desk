@@ -1,567 +1,234 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Maintenance Work-Order & Critical Spares Desk</title>
-  <style>
-    :root {
-      --bg: #0a0a0f;
-      --bg-subtle: #12121a;
-      --fg: #e8e8f0;
-      --muted: #6b6b80;
-      --accent: #c8ff00;
-      --accent-dim: #c8ff003d;
-      --danger: #ff4757;
-      --warning: #ffa502;
-      --success: #28a745;
-      --card: #1a1a24;
-      --border: #2a2a3a;
-      --font: 'Segoe UI', Tahoma, Arial, sans-serif;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: var(--font);
-      background: var(--bg);
-      color: var(--fg);
-      min-height: 100vh;
-      display: flex;
-    }
-
-    /* Sidebar navigation */
-    sidebar {
-      width: 220px;
-      background: var(--bg-subtle);
-      border-right: 1px solid var(--border);
-      padding: 16px 12px;
-    }
-
-    sidebar h2 {
-      color: var(--muted);
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      margin-bottom: 20px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    nav a {
-      display: block;
-      padding: 10px 14px;
-      color: var(--muted);
-      text-decoration: none;
-      margin: 4px 0;
-      border-radius: 6px;
-      font-size: 14px;
-      transition: background 0.2s, color 0.2s;
-    }
-    nav a:hover, nav a.active {
-      background: var(--accent-dim);
-      color: var(--accent);
-    }
-
-    /* Main content */
-    main {
-      flex: 1;
-      padding: 24px;
-      overflow-y: auto;
-    }
-
-    /* Header */
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 24px;
-    }
-    header h1 {
-      font-size: 20px;
-      font-weight: 600;
-    }
-    .user-info {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-size: 13px;
-    }
-    .user-info span {
-      color: var(--muted);
-    }
-    .pin-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 6px 10px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--fg);
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 12px;
-      transition: border-color 0.2s;
-    }
-    .pin-btn:hover { border-color: var(--accent); }
-    .pin-btn.active { border-color: var(--success); color: var(--success); }
-
-    /* View containers */
-    .view { display: none; }
-    .view.active { display: block; }
-
-    /* Cards */
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 16px;
-      margin-bottom: 12px;
-    }
-    .card h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 10px; }
-    .card ul { list-style: none; }
-    .card li { padding: 6px 0; border-bottom: 1px solid var(--border); }
-    .card li:last-child { border-bottom: none; }
-    .card li .status { font-size: 11px; text-transform: uppercase; color: var(--muted); }
-    .card li .status.breakdown { color: var(--accent); }
-    .card li .status.pm { color: var(--warning); }
-    .card li .status.overdue { color: var(--danger); }
-    .card li .status.at-risk { color: var(--danger); animation: pulse 1.5s infinite; }
-    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
-
-    /* Table-light lists */
-    .table-list { width: 100%; }
-    .table-list th, .table-list td {
-      padding: 6px 8px; font-size: 12px; border-bottom: 1px solid var(--border);
-    }
-    .table-list th { color: var(--muted); text-align: left; }
-    .table-list tbody tr:nth-child(even) { background: var(--bg-subtle); }
-
-    /* Form elements */
-    input { width: 100%; padding 8px; background: var(--bg); border: 1px solid var(--border); color: var(--fg); border-radius: 4px; margin: 6px 0; }
-    input:focus { outline: none; border-color: var(--accent); }
-    button { padding: 8px 14px; background: var(--accent); color: #000; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 13px; transition: background 0.2s; }
-    button:hover { background: #b3e000; }
-    button.danger { background: var(--danger); color: white; }
-    button.danger:hover { background: #ff6b7f; }
-    select { padding: 8px; background: var(--bg); border: 1px solid var(--border); color: var(--fg); border-radius: 4px; margin: 6px 0; }
-
-    /* Modal */
-    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); justify-content: center; align-items: center; }
-    .modal.active { display: flex; }
-    .modal-content { background: var(--card); border: 1px solid var(--border); padding: 24px; width: 90%; max-width: 400px; }
-    .modal-content h2 { font-size: 15px; margin-bottom: 16px; }
-    .modal-close { float: right; font-size: 20px; color: var(--muted); cursor: pointer; }
-
-    /* Metrics grid */
-    .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 12px 0; }
-    .metric-card { background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 6px; padding: 12px; text-align: center; }
-    .metric-card .value { font-size: 24px; font-weight: bold; color: var(--accent); }
-    .metric-card .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
-    .metric-card.danger .value { color: var(--danger); }
-    .metric-card.warning .value { color: var(--warning); }
-
-    /* Hidden class */
-    .hidden { display: none !important; }
-  </style>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Maintenance Work-Order &amp; Critical Spares Desk</title>
+<style>
+:root{--bg:#eef1f5;--panel:#fff;--ink:#16202c;--muted:#66788c;--line:#d8e0ea;
+      --nav:#15212f;--accent:#1d4ed8;--green:#15803d;--amber:#b45309;--red:#b91c1c;--blue:#1d4ed8}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+     background:var(--bg);color:var(--ink);font-size:14px}
+button{font:inherit;cursor:pointer}
+.muted{color:var(--muted)}
+.err{color:var(--red)}
+#login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.login-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+            padding:32px;width:420px;max-width:100%;box-shadow:0 12px 40px rgba(21,33,47,.12)}
+.login-card h1{margin:0 0 4px;font-size:22px}
+.login-card .sub{margin:0 0 20px;color:var(--muted)}
+.pin-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pin-btn{display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:14px;
+         border:1px solid var(--line);border-radius:10px;background:#f8fafc}
+.pin-btn:hover{border-color:var(--accent);background:#eef4ff}
+.pin-num{font-size:20px;font-weight:700;letter-spacing:2px}
+.pin-who{font-size:12px;color:var(--muted)}
+#custom-pin-form{display:flex;gap:8px;margin-top:16px}
+#custom-pin-form input{flex:1;padding:10px;border:1px solid var(--line);border-radius:8px}
+#login-error{min-height:18px;margin:10px 0 0;font-size:13px}
+header{background:var(--nav);color:#e8eef6;display:flex;align-items:center;gap:16px;
+       padding:10px 18px;position:sticky;top:0;z-index:5}
+header .brand{font-weight:700;letter-spacing:.4px}
+header .clock{font-variant-numeric:tabular-nums;color:#9fb4cc;font-size:13px}
+header .who{display:flex;align-items:center;gap:10px;font-size:13px}
+#user-chip{background:#22344a;border-radius:999px;padding:4px 12px}
+header button{background:transparent;color:#cfe0f2;border:1px solid #33465e;border-radius:8px;padding:5px 12px}
+header button:hover{background:#22344a}
+nav.tabs{display:flex;gap:4px;background:var(--nav);padding:0 12px;border-top:1px solid #22344a}
+nav.tabs button{background:transparent;color:#9fb4cc;border:none;padding:10px 14px;border-radius:8px 8px 0 0}
+nav.tabs button.active{background:var(--bg);color:var(--ink);font-weight:600}
+nav.tabs .pill{background:var(--red);color:#fff;border-radius:999px;padding:0 6px;font-size:11px}
+main{padding:16px;max-width:1280px;margin:0 auto}
+section.tab{display:none}
+section.tab.active{display:block}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+.panel h2{margin:0 0 12px;font-size:15px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+select,input{padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;color:inherit}
+.btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 14px}
+.btn:hover{filter:brightness(1.1)}
+.btn.ghost{background:#eef2f7;color:var(--ink);border:1px solid var(--line)}
+.btn.warn{background:var(--amber)}
+.btn.small{padding:5px 10px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+table{width:100%;border-collapse:collapse;background:var(--panel)}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);background:#f7f9fc}
+tr:last-child td{border-bottom:none}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.row-risk{background:#fef2f2}
+.row-overdue{background:#fffbeb}
+.badge{display:inline-block;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;
+       letter-spacing:.4px;background:#e8edf4;color:#334155;white-space:nowrap}
+.st-OPEN{background:#e0e7ff;color:#3730a3}
+.st-IN_PROGRESS{background:#dbeafe;color:#1e40af}
+.st-WAITING_FOR_PARTS{background:#fef3c7;color:#92400e}
+.st-RESOLVED{background:#ccfbf1;color:#115e59}
+.st-CLOSED{background:#dcfce7;color:#166534}
+.st-AT_RISK{background:#fee2e2;color:#991b1b}
+.st-OVERDUE{background:#fef3c7;color:#92400e}
+.st-SCHEDULED{background:#dcfce7;color:#166534}
+.st-BREAKDOWN{background:#fee2e2;color:#991b1b}
+.st-RUNNING{background:#dcfce7;color:#166534}
+.st-OPEN-PR{background:#fee2e2;color:#991b1b}
+.st-APPROVED{background:#dbeafe;color:#1e40af}
+.st-RECEIVED{background:#dcfce7;color:#166534}
+.badge.red{background:#fee2e2;color:#991b1b}
+.badge.amber{background:#fef3c7;color:#92400e}
+.badge.green{background:#dcfce7;color:#166534}
+.badge.blue{background:#dbeafe;color:#1e40af}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.card-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.wo-id{font-weight:800;font-size:15px}
+.desc{margin:8px 0;color:#334155}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chip{background:#f4f7fb;border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:12px;
+      font-variant-numeric:tabular-nums}
+.chip b{color:var(--muted);font-weight:600;text-transform:uppercase;font-size:10px;letter-spacing:.5px}
+.live-wait{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:6px 10px;
+           margin-bottom:8px;font-size:13px;color:#92400e}
+.actions{display:flex;gap:14px;flex-wrap:wrap;align-items:center;border-top:1px dashed var(--line);padding-top:10px}
+.issue-row,.trans-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.issue-row input{width:74px}
+.empty{padding:18px;text-align:center;color:var(--muted)}
+.alerts{list-style:none;margin:0;padding:0}
+.alerts li{display:flex;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line);align-items:flex-start}
+.alerts li:last-child{border-bottom:none}
+.alerts .t{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px;white-space:nowrap;min-width:120px}
+.alerts .who{min-width:110px}
+.alerts .msg{flex:1}
+.metric-big{display:flex;gap:26px;flex-wrap:wrap}
+.metric-big div{min-width:130px}
+.metric-big .v{font-size:22px;font-weight:700}
+.metric-big .k{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.na{color:var(--muted);font-style:italic}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+       background:#15212f;color:#fff;padding:10px 18px;border-radius:8px;opacity:0;
+       transition:.25s;pointer-events:none;z-index:50;max-width:80%;font-size:13px}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.err{background:#991b1b}
+</style>
 </head>
 <body>
-  <sidebar>
-    <h2>Maintenance Desk</h2>
-    <nav>
-      <a data-view="dashboard" class="active">Dashboard</a>
-      <a data-view="work-orders">Work Orders</a>
-      <a data-view="spares">Spares & PRs</a>
-      <a data-view="pm-schedule">PM Schedule</a>
-      <a data-view="metrics">Reliability</a>
-      <a data-view="alerts">Alerts</a>
-    </nav>
-  </sidebar>
-
-  <main>
-    <header>
-      <h1>Maintenance Work-Order & Critical Spares Desk</h1>
-      <div class="user-info" id="userPanel">
-        <span>Please log in</span>
-      </div>
-    </header>
-
-    <!-- Views -->
-    <div id="viewDashboard" class="view active">
-      <div class="metrics-grid" id="dashboardMetrics">
-        <!-- filled by JS -->
-      </div>
-      <div class="card" id="woSummary">
-        <h3>Open Work Orders Summary</h3>
-        <ul id="woSummaryList"></ul>
-      </div>
+<div id="login-screen">
+  <div class="login-card">
+    <h1>Maintenance Desk</h1>
+    <p class="sub">Work-Order &amp; Critical Spares &mdash; tap your PIN</p>
+    <div class="pin-grid">
+      <button class="pin-btn" data-action="pin" data-pin="1111">
+        <span class="pin-num">1111</span><span class="pin-who">Arun &middot; Technician</span></button>
+      <button class="pin-btn" data-action="pin" data-pin="2222">
+        <span class="pin-num">2222</span><span class="pin-who">Priya &middot; Reliability Eng</span></button>
+      <button class="pin-btn" data-action="pin" data-pin="3333">
+        <span class="pin-num">3333</span><span class="pin-who">Mohan &middot; Storekeeper</span></button>
+      <button class="pin-btn" data-action="pin" data-pin="4444">
+        <span class="pin-num">4444</span><span class="pin-who">Plant Manager &middot; Approver</span></button>
     </div>
-
-    <div id="viewWorkOrders" class="view">
-      <h2>Work Orders</h2>
-      <p>Emergency override: available = 0 but reserved > 0 triggers preemption on Tier-1 BREAKDOWNs</p>
-      <button class="danger" id="btnEmergencyIssue">Emergency Issue (2 AM override)</button>
-      <br/><br/>
-      <table class="table-list">
-        <thead>
-          <tr><th>WO</th><th>Asset</th><th>Type</th><th>Status</th><th>AT_RISK</th><th>Actions</th></tr>
-        </thead>
-        <tbody id="woTableBody"></tbody>
-      </table>
-    </div>
-
-    <div id="viewSpares" class="view">
-      <h2>Spares & Open Purchase Requisitions</h2>
-      <div class="card">
-        <h3>Spares Inventory</h3>
-        <table class="table-list">
-          <thead>
-            <tr><th>Spare</th><th>On Hand</th><th>Reserved</th><th>Available</th><th>Reorder Pt</th><th>Actions</th></tr>
-          </thead>
-          <tbody id="sparesTableBody"></tbody>
-        </table>
-      </div>
-      <div class="card">
-        <h3>Open Purchase Requisitions</h3>
-        <p>Partial unique index ensures only one OPEN PR per spare.</p>
-        <table class="table-list">
-          <thead>
-            <tr><th>Spare</th><th>Qty</th><th>Created</th></tr>
-          </thead>
-          <tbody id="prsTableBody"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div id="viewPM" class="view">
-      <h2>PM Schedule</h2>
-      <p>Highlighting AT_RISK (preempted) and OVERDUE PMs</p>
-      <table class="table-list">
-        <thead>
-          <tr><th>Asset</th><th>Next PM Due</th><th>Type</th><th>Spare Needed</th><th>Reserved</th><th>AT_RISK</th><th>Status</th></tr>
-        </thead>
-        <tbody id="pmTableBody"></tbody>
-      </table>
-    </div>
-
-    <div id="viewMetrics" class="view">
-      <h2>Reliability Metrics</h2>
-      <div class="metrics-grid" id="metricsGrid">
-        <!-- filled by JS -->
-      </div>
-      <div class="card">
-        <h3>MTTR Details</h3>
-        <p id="mttrDetails">Loading...</p>
-      </div>
-      <div class="card">
-        <h3>MTBF per Asset</h3>
-        <p id="mtbfDetails">Loading...</p>
-      </div>
-    </div>
-
-    <div id="viewAlerts" class="view">
-      <h2>Alerts</h2>
-      <p>AT_RISK notifications, low-stock PR alerts, etc.</p>
-      <table class="table-list">
-        <thead>
-          <tr><th>Message</th><th>WO/Sparse</th><th>Created</th><th>Read</th></tr>
-        </thead>
-        <tbody id="alertsTableBody"></tbody>
-      </table>
-    </div>
-  </main>
-
-  <!-- Login Modal -->
-  <div id="loginModal" class="modal">
-    <div class="modal-content">
-      <h2>PIN Login</h2>
-      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px;">
-        <button class="pin-btn" onclick="loginPIN(1111)">1111</button>
-        <button class="pin-btn" onclick="loginPIN(2222)">2222</button>
-        <button class="pin-btn" onclick="loginPIN(3333)">3333</button>
-        <button class="pin-btn" onclick="loginPIN(4444)">4444</button>
-      </div>
-      <button class="modal-close" onclick="closeModal('loginModal')">&times;</button>
-    </div>
+    <form id="custom-pin-form">
+      <input id="custom-pin" type="password" inputmode="numeric" placeholder="Other PIN" autocomplete="off"/>
+      <button class="btn" type="submit">Login</button>
+    </form>
+    <p id="login-error" class="err"></p>
   </div>
-
+</div>
+<div id="app" hidden>
+  <header>
+    <span class="brand">MAINTENANCE DESK</span>
+    <span class="clock" id="clock"></span>
+    <span class="grow"></span>
+    <span class="who"><span id="user-chip"></span>
+      <button data-action="logout">Logout</button></span>
+  </header>
+  <nav class="tabs">
+    <button class="active" data-action="tab" data-tab="wo">Work Orders</button>
+    <button data-action="tab" data-tab="spares">Spares &amp; PRs</button>
+    <button data-action="tab" data-tab="pm">PM Schedule</button>
+    <button data-action="tab" data-tab="metrics">Reliability</button>
+    <button data-action="tab" data-tab="alerts">Alerts <span class="pill" id="alert-count">0</span></button>
+  </nav>
+  <main>
+    <section id="tab-wo" class="tab active"></section>
+    <section id="tab-spares" class="tab"></section>
+    <section id="tab-pm" class="tab"></section>
+    <section id="tab-metrics" class="tab"></section>
+    <section id="tab-alerts" class="tab"></section>
+  </main>
+</div>
+<div id="toast"></div>
 <script>
-  // ── State ────────────────────────────────────────────────────────────
-  let currentUser = null;
-
-  // ── PIN Login ────────────────────────────────────────────────────────
-  function loginPIN(pin) {
-    fetch("/api/login", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({pin})
-    })
-    .then(r => r.json())
-    .then(data => {
-      if (data.error) {
-        alert(data.error);
-        return;
-      }
-      currentUser = data;
-      document.getElementById("userPanel").innerHTML = `
-        <span>Logged in as ${data.name} (${data.role})</span>
-        <button class="pin-btn" onclick="closeModal('loginModal')">Exit</button>
-      `;
-      closeModal('loginModal');
-      loadDashboard();
-    })
-    .catch(console.error);
-  }
-
-  function closeModal(id) { document.getElementById(id).classList.remove('active'); }
-
-  // ── Load data ────────────────────────────────────────────────────────
-
-  async function loadDashboard() {
-    const dp = await fetch("/api/dashboard").then(r => r.json());
-    renderDashboard(dp);
-    renderWorkOrders(dp.work_orders);
-    renderSpares(dp.spares);
-    renderPMSchedule(dp.assets, dp.work_orders);
-    renderMetrics(dp.metrics);
-    renderAlerts(dp.work_orders);
-  }
-
-  function renderDashboard(dp) {
-    const m = dp.metrics;
-    const html = `
-      <div class="metric-card ${m.mttr.samples === 0 ? 'danger' : ''}">
-        <div class="value">${m.mttr.samples === 0 ? "N/A" : m.mttr.mean_elapsed_hours}h</div>
-        <div class="label">MTTR (mean elapsed)</div>
-      </div>
-      <div class="metric-card ${m.mtbf && Object.values(m.mtbf).every(a=>a.samples<2) ? 'danger' : ''}">
-        <div class="value">${m.mtbf && Object.values(m.mtbf).every(a=>a.samples<2) ? "N/A" : "—"}</div>
-        <div class="label">MTBF</div>
-      </div>
-      <div class="metric-card warning">
-        <div class="value">${m.mttr.wrench_time_hours || 0}h</div>
-        <div class="label">Wrench time</div>
-      </div>
-      <div class="metric-card success">
-        <div class="value">${m.mttr.wait_time_hours || 0}h</div>
-        <div class="label">Waiting for parts</div>
-      </div>
-    `;
-    document.getElementById("dashboardMetrics").innerHTML = html;
-  }
-
-  function renderWorkOrders(woList) {
-    const body = document.getElementById("woTableBody");
-    let html = "";
-    woList.forEach(wo => {
-      const atRiskClass = wo.at_risk ? "at-risk" : "";
-      const typeClass = wo.type === "BREAKDOWN" ? "breakdown" : wo.type === "PM" ? "pm" : "";
-      html += `
-        <tr>
-          <td>${wo.wo_id}</td>
-          <td>${wo.asset}</td>
-          <td><span class="status ${typeClass}">${wo.type}</span></td>
-          <td><span class="status ${wo.status}">${wo.status}</span></td>
-          <td><span class="at-risk ${atRiskClass}">AT_RISK</span> ${wo.at_risk ? "(yes)" : ""}</td>
-          <td>
-            <button onclick="transitionWO('${wo.wo_id}', 'IN_PROGRESS')">→ IN_PROGRESS</button>
-            <button onclick="transitionWO('${wo.wo_id}', 'WAITING_FOR_PARTS')">→ WAITING_FOR_PARTS</button>
-            <button onclick="transitionWO('${wo.wo_id}', 'RESOLVED')">→ RESOLVED</button>
-          </td>
-        </tr>
-      `;
-    });
-    body.innerHTML = html;
-  }
-
-  function transitionWO(woId, toStatus) {
-    if (!currentUser) return alert("Login required");
-    fetch("/api/work-orders/" + woId + "/transition", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({to_status: toStatus, by_role: currentUser.role})
-    })
-    .then(r => r.json())
-    .then(data => {
-      if (data.error) alert(data.error);
-      loadDashboard();
-    })
-    .catch(console.error);
-  }
-
-  function renderSpares(sparesList) {
-    const body = document.getElementById("sparesTableBody");
-    let html = "";
-    sparesList.forEach(s => {
-      const avail = s.on_hand - s.reserved;
-      html += `
-        <tr>
-          <td>${s.spare_id} ${s.description}</td>
-          <td>${s.on_hand}</td>
-          <td>${s.reserved}</td>
-          <td><strong>${avail}</strong></td>
-          <td>${s.reorder_point}</td>
-          <td>
-            <button onclick="issueSpare('${s.spare_id}')">Issue</button>
-            ${avail <= s.reorder_point ? '<button class="danger" onclick="createPR('+s.spare_id+')">Open PR</button>' : ''}
-          </td>
-        </tr>
-      `;
-    });
-    body.innerHTML = html;
-  }
-
-  function issueSpare(spareId) {
-    if (!currentUser) return alert("Login required");
-    fetch("/api/spares/" + spareId + "/issue", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({wo_id: currentUser.wo_id || "WO-401", by_role: currentUser.role})
-    })
-    .then(r => r.json())
-    .then(data => {
-      if (data.error) alert(data.error);
-      loadDashboard();
-    })
-    .catch(console.error);
-  }
-
-  function createPR(spareId) {
-    if (!currentUser) return alert("Login required");
-    fetch("/api/prs", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({spare_id: spareId, qty: 1})
-    })
-    .then(r => r.json())
-    .then(data => {
-      if (data.error) alert(data.error);
-      loadDashboard();
-    })
-    .catch(console.error);
-  }
-
-  function renderPMSchedule(assetsList, woList) {
-    const body = document.getElementById("pmTableBody");
-    let html = "";
-    // Build asset info
-    const assets = {};
-    assetsList.forEach(a => { assets[a.asset_id] = a; });
-
-    // Get PM WOs - those with type='PM' and status in {SCHEDULED, OPEN, IN_PROGRESS, RESOLVED, CLOSED}
-    const pmWos = woList.filter(w => w.type === "PM");
-
-    pmWos.forEach(wo => {
-      const asset = assets[wo.asset] || { next_pm_due: "N/A" };
-      const due = asset.next_pm_due ? new Date(asset.next_pm_due).toLocaleString() : "N/A";
-      const atRisk = wo.at_risk ? '<span class="at-risk">AT_RISK</span>' : "";
-      html += `
-        <tr>
-          <td>${wo.wo_id} (${wo.asset})</td>
-          <td>${due}</td>
-          <td><span class="status pm">PM</span></td>
-          <td>${spareNeeded(wo.wo_id)}</td>
-          <td>${wo.reserved || 0}</td>
-          <td>${atRisk}</td>
-          <td><span class="status ${wo.status}">${wo.status}</span></td>
-        </tr>
-      `;
-    });
-
-    if (pmWos.length === 0) html = "<tr><td colspan='7' style='color:var(--muted)'>No PM work orders found</td></tr>";
-    body.innerHTML = html;
-  }
-
-  function spareNeeded(woId) {
-    // Look up reservations for this WO
-    // Simple heuristic: return the reserved spare info
-    return "varies";
-  }
-
-  function renderMetrics(metrics) {
-    const grid = document.getElementById("metricsGrid");
-    const mttr = metrics.mttr;
-    const mtbf = metrics.mtbf;
-
-    let mttrHtml = `
-      <div class="metric-card ${mttr.samples === 0 ? 'danger' : ''}">
-        <div class="value">${mttr.samples === 0 ? "N/A" : mttr.mean_elapsed_hours}h</div>
-        <div class="label">MTTR elapsed</div>
-      </div>
-      <div class="metric-card warning">
-        <div class="value">${mttr.wrench_time_hours || 0}h</div>
-        <div class="label">Wrench time</div>
-      </div>
-      <div class="metric-card success">
-        <div class="value">${mttr.wait_time_hours || 0}h</div>
-        <div class="label">Waiting for parts</div>
-      </div>
-      <div class="metric-card">
-        <div class="value">${mttr.response_delay_hours || 0}h</div>
-        <div class="label">Response delay</div>
-      </div>`;
-
-    let mtbfHtml = "<p>MTBF per asset:</p><ul>";
-    Object.entries(mtbf).each(([asset, data]) => {
-      if (data.samples < 2) {
-        mtbfHtml += `<li>${asset}: N/A (${data.samples} failure${data.samples===1?'':'s'})</li>`;
-      } else {
-        mtbfHtml += `<li>${asset}: ${data.mtbf_hours}h mean gap (${data.samples} failures)</li>`;
-      }
-    });
-    mtbfHtml += "</ul>";
-
-    grid.innerHTML = mttrHtml + mtbfHtml;
-  }
-
-  function renderAlerts(woList) {
-    const body = document.getElementById("alertsTableBody");
-    // Fetch alerts from API
-    fetch("/api/alerts")
-    .then(r => r.json())
-    .then(data => {
-      let html = "";
-      data.forEach(a => {
-        const woRef = a.wo_id ? `(WO ${a.wo_id})` : "";
-        const spRef = a.spare_id ? `(SP ${a.spare_id})` : "";
-        html += `<tr><td>${a.message}</td><td>${woRef} ${spRef}</td><td>${a.created_at}</td><td>${a.read ? "Yes" : "No"}</td></tr>`;
-      });
-      if (html === "") html = "<tr><td colspan='4' style='color:var(--muted)'>No alerts</td></tr>";
-      body.innerHTML = html;
-    })
-    .catch(console.error);
-  }
-
-  // ── Emergency issue endpoint ────────────────────────────────────────
-  // When a Tier-1 breakdown WO has available=0 but reserved>0, clicking
-  // "Emergency Issue" will call the backend which will preempt the furthest-due PM.
-
-  document.getElementById("btnEmergencyIssue").addEventListener("click", () => {
-    if (!currentUser) return alert("Login required");
-    // Prompt for WO and spare
-    const woId = prompt("Enter WO ID for the Tier-1 breakdown (e.g., WO-401):");
-    if (!woId) return;
-    const spareId = prompt("Enter Spare ID needed (e.g., SP-BRG-6205):");
-    if (!spareId) return;
-
-    fetch("/api/work-orders/" + woId + "/emergency-issue", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({spare_id: spareId, emergency_preempt: true})
-    })
-    .then(r => r.json())
-    .then(data => {
-      if (data.error) alert(data.error);
-      loadDashboard();
-    })
-    .catch(console.error);
-  });
-
-  // ── Initial load ────────────────────────────────────────────────────
-  if (!currentUser) {
-    document.getElementById("loginModal").classList.add('active');
-  } else {
-    loadDashboard();
-  }
+'use strict';
+var ROLE_LABEL = {technician:'Technician', reliability_eng:'Reliability Eng',
+                  storekeeper:'Storekeeper', approver:'Approver'};
+var NEXT_LABEL = {IN_PROGRESS:'Start', WAITING_FOR_PARTS:'Wait for Parts',
+                  RESOLVED:'Resolve', CLOSED:'Close'};
+var state = {user:null, dash:null, tab:'wo'};
+function esc(s){return String(s==null?'' : s).replace(/[&<>"']/g, function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function fmtTs(iso){return iso ? iso.slice(0,16).replace('T',' ') : '&mdash;'}
+function num(v){return v==null ? '<span class="na">n/a</span>' : esc(v)}
+async function api(path, opts){opts=opts||{};var res=await fetch(path,{
+  method:opts.method||'GET',headers:opts.body?{'Content-Type':'application/json'}:{},
+  body:opts.body?JSON.stringify(opts.body):undefined,credentials:'same-origin'});
+  var data={};try {data=await res.json()}catch(e){}
+  if(!res.ok){var msg=(data&&typeof data.detail==='string')?data.detail:('HTTP '+res.status);
+    var err=new Error(msg);err.status=res.status;throw err}
+  return data}
+var toastTimer=null;function toast(msg, isErr){var el=document.getElementById('toast');
+  el.textContent=msg;el.className='show'+(isErr?' err':'');
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.className=''},4000)}
+function showLogin(){state.user=null;state.dash=null;
+  document.getElementById('app').hidden=true;document.getElementById('login-screen').hidden=false}
+function showApp(){document.getElementById('login-screen').hidden=true;document.getElementById('app').hidden=false}
+async function login(pin){try {var r=await api('/api/login',{method:'POST',body:{pin:String(pin).trim()}});
+  state.user=r.user;document.getElementById('login-error').textContent='';showApp();
+  await refresh();toast('Logged in as '+r.user.name)}catch(e){document.getElementById('login-error').textContent=e.message}}
+async function logout(){try {await api('/api/logout',{method:'POST'})}catch(e){}showLogin()}
+async function refresh(){var d=await api('/api/dashboard');state.dash=d;state.user=d.user;render()}
+function switchTab(tab){state.tab=tab;document.querySelectorAll('nav.tabs button')
+  .forEach(function(b){b.classList.toggle('active',b.dataset.tab===tab)})
+  document.querySelectorAll('section.tab').forEach(function(s){s.classList.toggle('active',s.id==='tab-'+tab)})
+}
+function transitionWO(woId, to){try {await api('/api/wos/'+encodeURIComponent(woId)+'/transition',
+      {method:'POST',body:{to:to}});toast(woId+' → '+to);await refresh()}catch(e){toast(e.message,true)}}
+function issueSpare(woId){var sel=document.querySelector('select[data-spare="'+woId+'"]');
+  var inp=document.querySelector('input[data-qty="'+woId+'"]');if(!sel||!inp)return
+  var spareId=sel.value;var qty=parseInt(inp.value,10);if(!qty||qty<1){toast('quantity must be >= 1',true);return}
+  var spare=state.dash.spares.find(function(s){return s.id===spareId});if(!spare)return
+  var emergency=false;if(qty>spare.available){var head=(spare.available===0)
+    ?'EMERGENCY OVERRIDE — '+spareId+': available = 0 (on_hand '+spare.on_hand+' − reserved '+spare.reserved+').'
+    :'Available '+spare.available+' < qty '+qty+' for '+spareId+'.'
+  var ok=confirm(head+'\n\nThe shortfall will be stolen from the PM scheduled FURTHEST in the future (that PM is marked AT_RISK) and Priya + Mohan are notified.\n\nProceed with emergency preemption?');if(!ok)return;emergency=true}
+  try {var r=await api('/api/spares/consume',{method:'POST',body:{spare_id:spareId,wo_id:woId,qty:qty,emergency_preempt:emergency}})
+    if(r.preempted&&r.preempted.length){var stolen=r.preempted.map(function(p){return p.machine_id+' −'+p.qty}).join(', ')
+      toast('Issued '+qty+' × '+spareId+' to '+woId+' — preempted from '+stolen+' (now AT_RISK)')}
+    else {toast('Issued '+qty+' × '+spareId+' to '+woId+(r.pr_created?' — OPEN PR raised':''))}
+    await refresh()}catch(e){toast(e.message,true)}
+}
+function createWO(form){var f=new FormData(form);try {var wo=await api('/api/wos',{method:'POST',body:{machine_id:f.get('machine_id'),type:f.get('type'),description:f.get('description')}})
+  toast(wo.id+' created ('+wo.type+' on '+wo.machine_id+')');await refresh()}catch(e){toast(e.message,true)}
+function approvePR(id){try {await api('/api/prs/'+id+'/approve,{method:'POST'});toast('PR #'+id+' approved');await refresh()}catch(e){toast(e.message,true)}}
+function receivePR(id){var pr=state.dash.prs.find(function(p){return p.id===id});if(!pr)return
+  var ans=prompt('Receive quantity for '+pr.spare_id+' (PR #'+id+'):',String(pr.qty));if(ans===null)return
+  var qty=parseInt(ans,10);if(!qty||qty<1){toast('quantity must be >= 1',true);return}
+  try {var r=await api('/api/prs/'+id+'/receive,{method:'POST',body:{qty:qty}})
+    toast('Received '+qty+' × '+r.spare.id+' — available now '+r.spare.available);await refresh()}catch(e){toast(e.message,true)}
+}
+document.addEventListener('click',function(e){var btn=e.target.closest('[data-action]');if(!btn)return
+  var action=btn.dataset.action;if(action==='pin')login(btn.dataset.pin)
+  else if(action==='logout')logout()
+  else if(action==='tab')switchTab(btn.dataset.tab)
+  else if(action==='transition')transitionWO(btn.dataset.wo,btn.dataset.to)
+  else if(action==='issue')issueSpare(btn.dataset.wo)
+  else if(action==='approve')approvePR(parseInt(btn.dataset.pr,10))
+  else if(action==='receive')receivePR(parseInt(btn.dataset.pr,10))})
+document.addEventListener('submit',function(e){if(e.target.id==='custom-pin-form'){e.preventDefault()
+  login(document.getElementById('custom-pin').value)}else if(e.target.id==='create-wo-form'){e.preventDefault()
+    createWO(e.target)}},
+setInterval(function(){if(!state.user)return;var ae=document.activeElement;if(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))return
+  refresh().catch(function(e){if(e.status===401)showLogin()})},10000)
+(async function boot(){try {var d=await api('/api/dashboard');state.dash=d;state.user=d.user;showApp();render()}catch(e){showLogin()}})()
 </script>
 </body>
 </html>
