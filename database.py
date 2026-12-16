@@ -141,7 +141,7 @@ def _seed_if_empty(conn: sqlite3.Connection) -> None:
     )
 
     cur.executemany(
-        "INSERT OR IGNORE INTO spares (spare_id, description, on_hand, reserved, reorder_point, unit_cost) VALUES (?, ?, ?, ?, ?)",
+        "INSERT OR IGNORE INTO spares (spare_id, description, on_hand, reserved, reorder_point, unit_cost) VALUES (?, ?, ?, ?, ?, ?)",
         [
             ("SP-BRG-6205", "Spindle Angular Bearing", 3, 3, 4, 8500),
             ("SP-BELT-HTD", "Timing Drive Belt", 2, 1, 2, 3200),

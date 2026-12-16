@@ -37,14 +37,14 @@ async def _json_body(request: Request) -> dict:
 
 @app.post("/api/login")
 async def login(request: Request) -> JSONResponse:
-    body = _json_body(request)
+    body = await _json_body(request)
     pin = body.get("pin")
     if pin is None:
         raise HTTPException(status_code=400, detail="Missing PIN")
     user = db.login(pin)
     if user is None:
         raise HTTPException(status_code=401, detail="Invalid PIN")
-    return JSONContent(user)
+    return JSONResponse(user)
 
 
 @app.get("/api/me")
@@ -60,7 +60,12 @@ async def me() -> JSONResponse:
 @app.get("/api/spares")
 async def api_spares() -> JSONResponse:
     spares = db.list_spares()
-    return JSONContent(spares)
+    return JSONResponse(spares)
+
+@app.get("/api/work-orders")
+async def api_work_orders() -> JSONResponse:
+    work_orders = db.list_work_orders()
+    return JSONResponse(work_orders)
 
 @app.get("/api/dashboard")
 async def dashboard() -> JSONResponse:
